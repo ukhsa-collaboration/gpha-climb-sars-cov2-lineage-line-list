@@ -94,6 +94,7 @@ class sFTP:
     def get_sFTP_data(self, pattern: str):
         # return list of sub-folders within the remote data folder path
         folders = self.sftp.listdir(path=self.remote_data_folder)
+
         logging.info(
             f"list of sub-folders found in path {self.remote_data_folder}: {', '.join(folders)}"
         )
@@ -551,7 +552,17 @@ def write_to_json(local_dir=str, df_metadata=pd.DataFrame, date=datetime.datetim
 def main():
     # return command line inputs
     cmds = cli()
+    date = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    outdir = Path(cmds.outdir)
+    outdir.mkdir(parents=True, exist_ok=True)
+    log_path = outdir / f"{date}_covid_linelist.log"
 
+    logging.basicConfig(
+        filename=log_path,
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s: %(message)s",
+        encoding="utf-8",
+    )
     # initiate connection to remote server and download of files.
     connection = sFTP(username=cmds.username, password=getpass(), outdir=cmds.outdir)
     connection.get_sFTP_data(pattern="*.csv")
