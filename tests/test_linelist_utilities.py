@@ -225,3 +225,14 @@ def test_check_and_update_collection_Dates_fills_blanks():
         pd.Timestamp("2026-01-01"),
         pd.Timestamp("2026-03-30"),
     ]
+
+
+def test_check_and_update_collection_date_leaves_blanks():
+    """With fill_blanks=False, missing dates stay missing"""
+    df = pd.DataFrame({"collection_date": ["20260101", None]})
+
+    result = ull.check_and_update_collection_dates(
+        df, collection_date=date(2026, 3, 30), fill_blanks=False
+    )
+
+    assert result["collection_date"].isna().tolist() == [False, True]
