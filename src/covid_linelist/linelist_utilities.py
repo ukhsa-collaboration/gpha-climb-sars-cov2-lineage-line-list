@@ -536,7 +536,7 @@ def mask_less_prevalent_values(
             mask_value not in masked_df[col].cat.categories
         ):
             masked_df[col] = masked_df[col].cat.set_categories(lineages_no_mask + [mask_value])
-        masked_df[col] = masked_df[col].mask(~masked_df[col].isin(lineages_no_mask), "Other")
+        masked_df[col] = masked_df[col].mask(~masked_df[col].isin(lineages_no_mask), mask_value)
     return masked_df
 
 
