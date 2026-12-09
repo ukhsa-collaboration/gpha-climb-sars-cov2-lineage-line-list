@@ -211,3 +211,17 @@ def test_get_top_lineages_in_full_window_manual_protect(
     )
     print(lineage_list)
     assert lineage_list == expected_list
+
+
+def test_check_and_update_collection_Dates_fills_blanks():
+    """With fill_blanks=True, missing dates are replaced by the date provided"""
+    df = pd.DataFrame({"collection_date": ["20260101", None]})
+
+    result = ull.check_and_update_collection_dates(
+        df, collection_date=date(2026, 3, 30), fill_blanks=True
+    )
+
+    assert result["collection_date"].tolist() == [
+        pd.Timestamp("2026-01-01"),
+        pd.Timestamp("2026-03-30"),
+    ]
