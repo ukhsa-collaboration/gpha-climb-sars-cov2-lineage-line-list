@@ -1,8 +1,5 @@
-import json
-
 import pandas as pd
 import pytest
-import requests
 
 from covid_linelist.lineage_collapser import LineageCollapser
 
