@@ -213,6 +213,9 @@ def test_get_top_lineages_in_full_window_manual_protect(
     assert lineage_list == expected_list
 
 
+# --- check_and_update_collection_dates ---------------------------------------
+
+
 def test_check_and_update_collection_Dates_fills_blanks():
     """With fill_blanks=True, missing dates are replaced by the date provided"""
     df = pd.DataFrame({"collection_date": ["20260101", None]})
@@ -247,3 +250,28 @@ def test_check_and_update_collection_dates_adds_missing_column():
     )
 
     assert (result["collection_date"] == pd.Timestamp("2026-03-30")).all()
+
+
+# --- mask_less_prevalent_values ----------------------------------------------
+
+
+@pytest.mark.parametrize("dtype", ["object", "category"])
+@pytest.mark.parametrize("mask_value", ["Other", "MASKED"])
+def test_mask_less_prevalent_values(dtype, mask_value):
+    """Lineages not in the keep-list are replaced by mask_value; others are untouched."""
+    df = pd.DataFrame({"collapsed_alias": ["XFG.1", "KP.2", "XFG.1", "JN.1"]}).astype(dtype)
+
+    result = ull.mask_less_prevalent_values(
+        df, {"collapsed_alias": ["XFG.1", "JN.1"]}, mask_value=mask_value
+    )
+
+    assert result["collapsed_alias"].tolist() == ["XFG.1", mask_value, "XFG.1", "JN.1"]
+    # the input must not be modified
+    assert df["collapsed_alias"].tolist() == ["XFG.1", "KP.2", "XFG.1", "JN.1"]
+
+
+def test_mask_less_prevalent_values_missing_column_exits():
+    df = pd.DataFrame({"lineage": ["XFG.1"]})
+
+    with pytest.raises(SystemExit):
+        ull.mask_less_prevalent_values(df, {"collapsed_alias": ["XFG.1"]})
