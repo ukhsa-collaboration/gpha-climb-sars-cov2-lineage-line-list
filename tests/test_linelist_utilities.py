@@ -236,3 +236,14 @@ def test_check_and_update_collection_date_leaves_blanks():
     )
 
     assert result["collection_date"].isna().tolist() == [False, True]
+
+
+def test_check_and_update_collection_dates_adds_missing_column():
+    """If there is no collection_date column, one is created from the date provided."""
+    df = pd.DataFrame({"lineage": ["XFG.1", "KP.2"]})
+
+    result = ull.check_and_update_collection_dates(
+        df, collection_date=date(2026, 3, 30), fill_blanks=False
+    )
+
+    assert (result["collection_date"] == pd.Timestamp("2026-03-30")).all()
