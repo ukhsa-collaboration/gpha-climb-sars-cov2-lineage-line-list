@@ -275,3 +275,39 @@ def test_mask_less_prevalent_values_missing_column_exits():
 
     with pytest.raises(SystemExit):
         ull.mask_less_prevalent_values(df, {"collapsed_alias": ["XFG.1"]})
+
+
+# --- add_lineage_group_to_metadata -------------------------------------------
+
+
+def test_add_lineage_group_to_metadata_assigns_groups():
+    """Each sample gets the group of its lineage, even if the lineage appears in several periods."""
+    samples = pd.DataFrame(
+        {"sample_id": ["s1", "s2", "s3"], "lineage": ["XFG.1.1", "KP.2.3", "XFG.1.1"]}
+    )
+    counts = pd.DataFrame(
+        {
+            "reporting_period": ["2026-03-16", "2026-03-30", "2026-03-30"],
+            "lineage": ["XFG.1.1", "XFG.1.1", "KP.2.3"],
+            "collapsed_alias": ["XFG.1", "XFG.1", "Other"],
+        }
+    )
+
+    result = ull.add_lineage_group_to_metadata(samples, counts)
+
+    assert dict(zip(result["sample_id"], result["lineage_group"], strict=True)) == {
+        "s1": "XFG.1",
+        "s2": "Other",
+        "s3": "XFG.1",
+    }
+
+
+def test_add_lineage_group_to_metadata_keeps_every_sample():
+    """A sample whose lineage isn't in counts_df (e.g. blank lineage) must not be dropped."""
+    samples = pd.DataFrame({"sample_id": ["s1", "s2"], "lineage": ["XFG.1.1", None]})
+    counts = pd.DataFrame({"lineage": ["XFG.1.1"], "collapsed_alias": ["XFG.1"]})
+
+    result = ull.add_lineage_group_to_metadata(samples, counts)
+
+    assert result["sample_id"].tolist() == ["s1", "s2"]
+    assert pd.isna(result.loc[result["sample_id"] == "s2", "lineage_group"]).all()
