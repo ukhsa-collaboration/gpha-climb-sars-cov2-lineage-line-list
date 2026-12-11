@@ -317,3 +317,42 @@ def test_add_lineage_group_to_metadata_assigns_groups():
 
 #     assert result["sample_id"].tolist() == ["s1", "s2"]
 #     assert pd.isna(result.loc[result["sample_id"] == "s2", "lineage_group"]).all()
+
+
+# --- recent and full reporting windows ----------------------------------------
+# Fortnightly periods ending on END_DATE (Monday 2026-03-30), as the pipeline builds them
+# with period_size=14. The recent window is 6 weeks, as in linelist_parameters.yaml.
+#
+#   period start   2026-01-19  02-02  02-16  03-02  03-16  03-30 (= END_DATE)
+#   6 weeks before END_DATE is 2026-02-16
+
+RECENT_WEEKS = 6
+
+
+@pytest.fixture
+def fortnightly_counts():
+    """Two lineages in each of six fortnightly periods. XFG.1 counts are 1-6, KP.2 counts are 10."""
+    periods = pd.date_range(end=END_DATE, periods=6, freq="14D")
+    counts = pd.DataFrame(
+        {
+            "reporting_period": list(periods) * 2,
+            "lineage": ["XFG.1"] * 6 + ["KP.2"] * 6,
+            "seq_count": [1, 2, 3, 4, 5, 6] + [10] * 6,
+        }
+    )
+    return ull.add_percentages_column(counts)
+
+
+def test_get_periods_to_protect(fortnightly_counts):
+    """Returns each period starting in the 6 weeks before END_DATE, once, as datetimes."""
+    periods = ull.get_periods_to_protect(
+        fortnightly_counts["reporting_period"], end_date=END_DATE, timeframe_length=RECENT_WEEKS
+    )
+
+    # 2026-02-16 is exactly 6 weeks back, so it is included (>=).
+    # The period starting on END_DATE itself is excluded (<): it is the current, incomplete period.
+    assert list(periods) == [
+        pd.Timestamp("2026-02-16"),
+        pd.Timestamp("2026-03-02"),
+        pd.Timestamp("2026-03-16"),
+    ]
