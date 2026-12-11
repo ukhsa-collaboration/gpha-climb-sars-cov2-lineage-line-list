@@ -451,3 +451,15 @@ def test_get_lineages_to_protect_within_limits_no_collapsing():
 
     # BA.3.2 is under 5% so isn't protected
     assert sorted(protect(counts)) == ["JN.1.11", "KP.3", "XFG.1"]
+
+
+def test_get_lineages_to_protect_ignores_other_periods():
+    """Only the periods to protect are considered."""
+    counts = pd.concat(
+        [
+            make_period_counts({"XFG.1": 100}),
+            make_period_counts({"KP.3": 100}, period=pd.Timestamp("2026-01-05")),
+        ]
+    )
+
+    assert protect(counts) == ["XFG.1"]
