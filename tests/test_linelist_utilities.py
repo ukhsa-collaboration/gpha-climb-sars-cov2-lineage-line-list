@@ -377,3 +377,15 @@ def test_get_lineages_above_threshold():
 
     # XFG.1 is exactly 5% so is included; KP.2 is just under; BA.3.2 is in another period.
     assert sorted(result) == ["JN.1", "XFG.1"]
+
+
+def test_get_lineage_counts_for_full_window(fortnightly_counts):
+    """Totals each lineage across the periods before the excluded weeks; drops other columns."""
+    # 7 weeks before END_DATE is 2026-02-09, so no period starts on the boundary:
+    # periods 01-19 and 02-02 are counted.
+    totals = ull.get_lineage_counts_for_full_window(
+        fortnightly_counts, end_date=END_DATE, weeks_to_exclude=7
+    )
+
+    expected = pd.DataFrame({"lineage": ["KP.2", "XFG.1"], "seq_count": [20, 3]})
+    pd.testing.assert_frame_equal(totals, expected)
