@@ -559,9 +559,9 @@ def add_lineage_group_to_metadata(
     # lineage is present in more than one reporting period in the input counts df.
     counts_df = counts_df[["lineage", "collapsed_alias"]].drop_duplicates()
     # Merge dataframes and rename collapsed alias column to lineage group
-    lineage_df = lineage_df.merge(
-        counts_df, on="lineage", how="left", validate="many_to_one"
-    ).rename(columns={"collapsed_alias": "lineage_group"})
+    lineage_df = lineage_df.merge(counts_df, on="lineage").rename(
+        columns={"collapsed_alias": "lineage_group"}
+    )
     return lineage_df
 
 
