@@ -479,3 +479,11 @@ def test_get_lineages_to_protect_collapses_down_to_max():
     counts = make_period_counts({"XFG.1.1": 25, "XFG.1.2": 25, "KP.3.1": 25, "KP.3.2": 25})
 
     assert sorted(protect(counts, max_lineages=2)) == ["KP.3", "XFG.1"]
+
+
+def test_get_lineages_to_protect_unassigned_not_counted():
+    """Unassigned doesn't use up one of the max lineages."""
+    counts = make_period_counts({"Unassigned": 30, "XFG.1": 35, "KP.3": 35})
+
+    # 3 lineages with max 2 would normally force collapsing, but Unassigned adds 1 to the max.
+    assert sorted(protect(counts, max_lineages=2)) == ["KP.3", "Unassigned", "XFG.1"]
