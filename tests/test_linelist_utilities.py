@@ -463,3 +463,12 @@ def test_get_lineages_to_protect_ignores_other_periods():
     )
 
     assert protect(counts) == ["XFG.1"]
+
+
+def test_get_lineages_to_protect_collapses_up_to_min():
+    """Too few lineages at >=5%: siblings are collapsed into their parent until min is reached."""
+    # Ten XFG.1 sub-lineages at 4% each; only KP.3 is over 5% to start with.
+    counts = make_period_counts({"KP.3": 60, **{f"XFG.1.{i}": 4 for i in range(1, 11)}})
+
+    # Collapsed together, XFG.1 is 40%.
+    assert sorted(protect(counts, min_lineages=2)) == ["KP.3", "XFG.1"]
