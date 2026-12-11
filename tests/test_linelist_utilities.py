@@ -487,3 +487,27 @@ def test_get_lineages_to_protect_unassigned_not_counted():
 
     # 3 lineages with max 2 would normally force collapsing, but Unassigned adds 1 to the max.
     assert sorted(protect(counts, max_lineages=2)) == ["KP.3", "Unassigned", "XFG.1"]
+
+
+@pytest.mark.parametrize(
+    "counts, limits",
+    [
+        # min can't be reached: there's only one lineage
+        pytest.param(make_period_counts({"XFG.1": 10}), {"min_lineages": 2}, id="min-unreachable"),
+        # no samples in the recent window at all
+        pytest.param(make_period_counts({}), {"min_lineages": 1}, id="no-recent-data"),
+        # max can't be reached: both lineages are collapse limits, so can't be merged
+        pytest.param(
+            make_period_counts({"BA.2.86": 50, "JN.1": 50}),
+            {"max_lineages": 1, "collapse_limits": ["BA.2.86", "JN.1"]},
+            id="max-unreachable",
+        ),
+    ],
+)
+def test_get_lineages_to_protect_stops_when_limits_unreachable(counts, limits, caplog):
+    """If min/max can't be reached, it returns its best result and logs a warning, rather than
+    looping forever (min/max unreachable) or crashing (no data)."""
+    result = protect(counts, **limits)
+
+    assert isinstance(result, list)
+    assert "Could not reach between" in caplog.text
