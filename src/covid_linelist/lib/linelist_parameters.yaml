@@ -1,5 +1,7 @@
 global_params:
   period_size: 14
+  # Flag reporting periods where 'Other' makes up more than this % of sequences
+  other_flag_threshold: 20
 recent_reporting_window:
   max_lineages: 8
   min_lineages: 1

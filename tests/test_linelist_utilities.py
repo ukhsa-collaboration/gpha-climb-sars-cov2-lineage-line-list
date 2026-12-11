@@ -211,3 +211,61 @@ def test_get_top_lineages_in_full_window_manual_protect(
     )
     print(lineage_list)
     assert lineage_list == expected_list
+
+
+@pytest.fixture
+def masked_counts_df():
+    return pd.DataFrame(
+        {
+            "reporting_period": pd.to_datetime(
+                ["2026-03-02"] * 3 + ["2026-03-16"] * 3 + ["2026-03-30"] * 2
+            ),
+            "lineage": ["JN.1", "XFG.1", "BA.2", "JN.1", "XFG.1", "KP.2", "JN.1", "XFG.1"],
+            "collapsed_alias": ["JN.1", "Other", "Other", "JN.1", "Other", "XFG", "JN.1", "XFG"],
+            "seq_count": [70, 20, 10, 80, 20, 0, 50, 50],
+        }
+    )
+
+
+def test_calculate_other_prevalence(masked_counts_df):
+    result = ull.calculate_other_prevalence(masked_counts_df)
+    assert result["total_seq_count"].to_list() == [100, 100, 100]
+    assert result["other_seq_count"].to_list() == [30, 20, 0]
+    assert result["pct_other"].to_list() == pytest.approx([30.0, 20.0, 0.0])
+
+
+def test_calculate_other_prevalence_zero_total():
+    df = pd.DataFrame({"reporting_period": ["p1"], "collapsed_alias": ["Other"], "seq_count": [0]})
+    assert ull.calculate_other_prevalence(df)["pct_other"].to_list() == [0.0]
+
+
+def test_calculate_other_prevalence_missing_column(masked_counts_df):
+    with pytest.raises(KeyError):
+        ull.calculate_other_prevalence(masked_counts_df.drop(columns="seq_count"))
+
+
+def test_flag_significant_other(masked_counts_df, caplog):
+    prevalence = ull.calculate_other_prevalence(masked_counts_df)
+    with caplog.at_level("WARNING"):
+        result = ull.flag_significant_other(prevalence, threshold_pct=20)
+    # exactly 20% is not flagged, only strictly greater than threshold
+    assert result["other_above_threshold"].to_list() == [True, False, False]
+    warnings = [r for r in caplog.records if r.levelname == "WARNING"]
+    assert len(warnings) == 1
+    assert "30.0%" in warnings[0].getMessage()
+    # input not modified
+    assert "other_above_threshold" not in prevalence.columns
+
+
+def test_flag_significant_other_none_flagged(masked_counts_df, caplog):
+    prevalence = ull.calculate_other_prevalence(masked_counts_df)
+    with caplog.at_level("INFO"):
+        result = ull.flag_significant_other(prevalence, threshold_pct=50)
+    assert not result["other_above_threshold"].any()
+    assert not [r for r in caplog.records if r.levelname == "WARNING"]
+
+
+def test_flag_significant_other_invalid_threshold(masked_counts_df):
+    prevalence = ull.calculate_other_prevalence(masked_counts_df)
+    with pytest.raises(ValueError):
+        ull.flag_significant_other(prevalence, threshold_pct=120)

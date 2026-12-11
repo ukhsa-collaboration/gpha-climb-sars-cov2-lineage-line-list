@@ -102,6 +102,8 @@ def main():
     # Size of period to split data into in days e.g. period_size 14 = 2 weeks. Needs to be
     # specified in days for add_reporting_period_column() to function correctly
     period_size: int = config_dict["global_params"]["period_size"]
+    # % if sequences in a reporting period above which the 'Other' group is flagged
+    other_flag_threshold: float = config_dict["global_params"].get("other_flag_threshold", 20)
     ## Params for % prevalence in recent timeframe
     # Number of weeks to include in recent reporting period timeframe e.g. 6 = 6 weeks
     timeframe_recent: int = config_dict["recent_reporting_window"]["weeks_to_include"]
@@ -229,6 +231,19 @@ def main():
         counts_df=lc.collapsed,
         lineages_to_leave_unmasked={"collapsed_alias": lineages_to_protect_list},
     )
+    ## Flag reporting periods where 'Other' makes up a large proportion of sequences
+    other_prevalence_df = llu.flag_significant_other(
+        other_prevalence_df=llu.calculate_other_prevalence(collapsed_masked_counts_df),
+        threshold_pct=other_flag_threshold,
+    )
+    flagged_periods = other_prevalence_df[other_prevalence_df["other_above_threshold"]]
+    if not flagged_periods.empty:
+        print(
+            f"WARNING: 'Other' makes up more than {other_flag_threshold}% of sequences in "
+            f"{len(flagged_periods)} reporting period(s). See {today_date}_other_prevalence.csv "
+            f"and the log file for details",
+            file=sys.stderr,
+        )
     ## Add additional lineage columns to sample info df
     # TODO: Add column with variant groups/non-prevalence based protection
     # Add unaliased lineage column
@@ -251,6 +266,12 @@ def main():
         filename=f"{today_date}_year_full_lineage_metadata.csv",
     )
 
+    # Per-period 'Other' prevalence with flag column
+    llu.write_to_csv(
+        result_df=other_prevalence_df,
+        outdir=out_dir,
+        filename=f"{today_date}_other_prevalence.csv",
+    )
     # Write to logs if component finished successfully (or not):
     logging.info("Linelist file successfully generated")
 
