@@ -359,6 +359,11 @@ def get_lineages_to_protect(
             counts_by_period_df, period, percent_threshold, "lineage"
         )
     lineage_list = list(set(lineage_list))
+    # Once a threshold is above the total number of samples, everything that can be collapsed has beenm so a
+    # higher threshold can't change the result. The loops below stop there, rather than run forever when min or
+    # max number of lineages can't be reached.
+    max_threshold = counts_by_period_df["seq_count"].sum()
+
     # If Unassigned in initial list, +1 to the max and min lineage values as don't want
     # to include Unassigned in lineage total.
     if "Unassigned" in lineage_list:
@@ -376,7 +381,7 @@ def get_lineages_to_protect(
         threshold = 1
         # Loop through this code, collapsing lineages to minimum threshold size of group and recalculating
         # % prevalence in each time period until the min number of lineages is reached
-        while len(lineage_list) < min_lineages:
+        while len(lineage_list) < min_lineages and threshold <= max_threshold:
             # Increment threshold size of lineage group each iteration
             threshold += 1
             lineage_list = collapse_and_recalculate_lineage_groups(
@@ -394,7 +399,7 @@ def get_lineages_to_protect(
         # be collapsed. The threshold will continue to be incremented by 1 until the max number of lineages is
         # reached.
         threshold = 1
-        while len(lineage_list) > max_lineages:
+        while len(lineage_list) > max_lineages and threshold <= max_threshold:
             # Increment threshold size of lineage group each iteration
             threshold += 1
             lineage_list = collapse_and_recalculate_lineage_groups(
@@ -408,6 +413,13 @@ def get_lineages_to_protect(
     # Return lineages if max_lineage number reached without any collapsing
     else:
         lineage_list = list(set(lineage_list))
+    if not min_lineages <= len(lineage_list) <= max_lineages:
+        logging.warning(
+            "Could not reach between %d and %d lineages to protect by collapsing; returning %d.",
+            min_lineages,
+            max_lineages,
+            len(lineage_list),
+        )
     logging.info("%s lineages identified to protect: %s", len(lineage_list), lineage_list)
     return lineage_list
 
