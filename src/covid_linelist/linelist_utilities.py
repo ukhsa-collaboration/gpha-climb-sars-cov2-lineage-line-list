@@ -601,7 +601,7 @@ def flag_significant_other(
         raise ValueError(f"threshold_pct should be between 0 and 100. {threshold_pct} given.")
     flagged_df = other_prevalence_df.copy()
     flagged_df["other_above_threshold"] = flagged_df["pct_other"] > threshold_pct
-    flagged_periods = flagged_df[flagged_df["other_above_threhold"]]
+    flagged_periods = flagged_df[flagged_df["other_above_threshold"]]
     if flagged_periods.empty:
         logging.info(
             "'%s' group is at or below %s%% of sequences in all reporting periods",
