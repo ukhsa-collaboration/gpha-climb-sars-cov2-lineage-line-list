@@ -425,7 +425,7 @@ def get_lineage_counts_for_full_window(
         totals_df -- Dataframe with lineage totals for the full reporting period
     """
     # Filter out last x weeks
-    date_x_weeks_ago = pd.Timestamp(end_date - dt.timedelta(weeks=weeks_to_exclude))
+    date_x_weeks_ago = (end_date - dt.timedelta(weeks=weeks_to_exclude)).strftime("%Y-%m-%d")
     counts_by_period_df = counts_by_period_df[
         counts_by_period_df["reporting_period"] < date_x_weeks_ago
     ]
