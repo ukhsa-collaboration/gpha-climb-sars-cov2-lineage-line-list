@@ -356,3 +356,24 @@ def test_get_periods_to_protect(fortnightly_counts):
         pd.Timestamp("2026-03-02"),
         pd.Timestamp("2026-03-16"),
     ]
+
+
+def test_get_lineages_above_threshold():
+    """Returns lineages at or above the % threshold, in the requested period only."""
+    counts = pd.DataFrame(
+        {
+            "reporting_period": pd.to_datetime(["2026-03-16"] * 3 + ["2026-03-02"]),
+            "collapsed_alias": ["XFG.1", "KP.2", "JN.1", "BA.3.2"],
+            "pct_of_reporting_period": [5.0, 4.9, 90.1, 50.0],
+        }
+    )
+
+    result = ull.get_lineages_above_threshold(
+        counts,
+        period_to_protect=pd.Timestamp("2026-03-16"),
+        percent_threshold=5,
+        lineage_column="collapsed_alias",
+    )
+
+    # XFG.1 is exactly 5% so is included; KP.2 is just under; BA.3.2 is in another period.
+    assert sorted(result) == ["JN.1", "XFG.1"]
