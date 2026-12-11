@@ -389,3 +389,19 @@ def test_get_lineage_counts_for_full_window(fortnightly_counts):
 
     expected = pd.DataFrame({"lineage": ["KP.2", "XFG.1"], "seq_count": [20, 3]})
     pd.testing.assert_frame_equal(totals, expected)
+
+
+# @pytest.mark.xfail(
+#     strict=True,
+#     raises=AssertionError,
+#     reason="Known issue: the period starting exactly 6 weeks back is in both windows",
+# )
+def test_get_lineage_counts_for_full_window_excludes_recent_window(fortnightly_counts):
+    """Periods in the recent window (from 2026-02-16) must not be counted in the full window."""
+    totals = ull.get_lineage_counts_for_full_window(
+        fortnightly_counts, end_date=END_DATE, weeks_to_exclude=RECENT_WEEKS
+    )
+
+    # Only 01-19 and 02-02 should be counted. Currently 02-16 is counted as well (6 and 30).
+    expected = pd.DataFrame({"lineage": ["KP.2", "XFG.1"], "seq_count": [20, 3]})
+    pd.testing.assert_frame_equal(totals, expected)
