@@ -405,3 +405,49 @@ def test_get_lineage_counts_for_full_window_excludes_recent_window(fortnightly_c
     # Only 01-19 and 02-02 should be counted. Currently 02-16 is counted as well (6 and 30).
     expected = pd.DataFrame({"lineage": ["KP.2", "XFG.1"], "seq_count": [20, 3]})
     pd.testing.assert_frame_equal(totals, expected)
+
+
+# --- get_lineages_to_protect --------------------------------------------------
+# One recent period, 5% prevalence threshold (as in linelist_parameters.yaml).
+# Counts add up to 100 so counts and percentages are the same numbers.
+# A small alias dict keeps these tests fast and shows exactly which aliases matter:
+# KP.3 -> B.1.1.529.2.86.1.1.11.1.3, so it collapses through JN.1 and BA.2.86 towards B.
+
+RECENT_PERIOD = pd.Timestamp("2026-03-16")
+SMALL_ALIASES = {
+    "BA": "B.1.1.529",
+    "JN": "B.1.1.529.2.86.1",
+    "KP": "B.1.1.529.2.86.1.1.11.1",
+}
+
+
+def make_period_counts(lineage_counts, period=RECENT_PERIOD):
+    """Counts table for one reporting period from a {lineage: count} dict."""
+    counts = pd.DataFrame(
+        {
+            "reporting_period": period,
+            "lineage": list(lineage_counts),
+            "seq_count": list(lineage_counts.values()),
+        }
+    )
+    return ull.add_percentages_column(counts)
+
+
+def protect(counts, min_lineages=1, max_lineages=8, collapse_limits=()):
+    return ull.get_lineages_to_protect(
+        counts_by_period_df=counts,
+        periods_to_protect=[RECENT_PERIOD],
+        percent_threshold=5,
+        max_lineages=max_lineages,
+        min_lineages=min_lineages,
+        pango_dict=SMALL_ALIASES,
+        lineage_collapse_limits=list(collapse_limits),
+    )
+
+
+def test_get_lineages_to_protect_within_limits_no_collapsing():
+    """Between min and max lineages at >=5%: returned as they are, nothing collapsed."""
+    counts = make_period_counts({"XFG.1": 50, "KP.3": 30, "JN.1.11": 17, "BA.3.2": 3})
+
+    # BA.3.2 is under 5% so isn't protected
+    assert sorted(protect(counts)) == ["JN.1.11", "KP.3", "XFG.1"]
