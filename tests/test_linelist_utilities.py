@@ -472,3 +472,10 @@ def test_get_lineages_to_protect_collapses_up_to_min():
 
     # Collapsed together, XFG.1 is 40%.
     assert sorted(protect(counts, min_lineages=2)) == ["KP.3", "XFG.1"]
+
+
+def test_get_lineages_to_protect_collapses_down_to_max():
+    """Too many lineages at >=5%: they are collapsed into their parents until max is reached."""
+    counts = make_period_counts({"XFG.1.1": 25, "XFG.1.2": 25, "KP.3.1": 25, "KP.3.2": 25})
+
+    assert sorted(protect(counts, max_lineages=2)) == ["KP.3", "XFG.1"]
