@@ -139,6 +139,16 @@ def main():
         logging.error("Lineage reports file %s not found, exiting program", args.input)
         exitcode = 1
         return exitcode
+    except llu.NoSequencesError as err:
+        logging.warning("%s - no line list generated", err)
+        print(f"No sequences to process: {err}", file=sys.stderr)
+        return 0
+    try:
+        llu.check_not_empty(lineage_df, "reading input")
+    except llu.NoSequencesError as err:
+        logging.warning("%s - no line list generated", err)
+        print(f"No sequences to process: {err}", file=sys.stderr)
+        return 0  
     # Get Monday of current week as end of range for any time periods calculated.
     # Can be overriden by --reporting-date argument
     range_end = args.reporting_date
@@ -151,6 +161,13 @@ def main():
     lineage_df = llu.filter_lineage_df_to_date_cutoff(
         lineage_df=lineage_df, filter_end_date=range_end, previous_weeks_to_include=timeframe_full
     )
+    if lineage_df.empty:
+        logging.warning(
+            "No sequences collected in the %s weeks before %s - no line list generated",
+            timeframe_full, range_end,
+        )
+        print(f"No sequences in the {timeframe_full} weeks before {range_end}", file=sys.stderr)
+        return 0
     # Add column to df with reporting periods
     lineage_df = llu.add_reporting_period_column(
         lineage_df=lineage_df,
